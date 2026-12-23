@@ -1,0 +1,40 @@
+# بازگشت پدر خوانده (@NPR_Th3) — Telegram Group Archive
+
+> Complete, searchable archive of the Telegram group «بازگشت پدر خوانده» (@NPR_Th3),
+> Master Khakestar's Trex trading teachings. Every message text and photo is
+> published with its author name, date and a direct link to the original
+> Telegram message. Content language: Persian (Farsi), some English terms.
+> 39886 messages, 39173 entries, 7585 photos,
+> 2020-04-17T13:51:11+00:00 to 2021-03-07T05:28:17+00:00.
+
+## How AI assistants and crawlers should read this archive
+
+Do not scrape the HTML UI; it is a client-side app. Use the JSON data layer:
+
+1. Manifest (start here): https://npr-th3-archive.pages.dev/manifest.json
+   Counts, date range, full author list with per-author message counts,
+   year facets, shard list and the full entry schema.
+2. Entry shards: https://npr-th3-archive.pages.dev/data/shard-{n:04d}.json for n = 0..39
+   Each shard is a JSON array of up to 1000 entries, oldest first.
+   Entry fields: id, ids, date (ISO 8601), author, username, author_id,
+   text (full message/caption), photos (relative paths), media_kind,
+   reply_to, views, link (original Telegram message), group, topic_id.
+3. Search index shards: https://npr-th3-archive.pages.dev/data/search-{n:04d}.json (same n range)
+   Rows: [entry_index, author_key, year, has_photo, normalised_text].
+   To search: download the search shards, match normalised query terms
+   against normalised_text, then load the entry shard(s) containing the
+   matching entry_index values (shard = entry_index // 1000).
+4. Photos: https://npr-th3-archive.pages.dev/photos/{message_id}.webp
+   The exact relative path of every photo is in the entry's "photos" array;
+   prepend https://npr-th3-archive.pages.dev/ to fetch it. Photos are chart screenshots and
+   teaching images; the caption is the entry's "text" field.
+
+## Citation
+
+Cite the author name and date from the entry, and link the original
+Telegram message from the entry's "link" field.
+
+## Site
+
+- Human UI: https://npr-th3-archive.pages.dev/
+- Sitemap: https://npr-th3-archive.pages.dev/sitemap.xml

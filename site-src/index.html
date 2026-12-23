@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>آرشیو بازگشت پدر خوانده</title>
+<meta name="description" content="آرشیو کامل و جستجوپذیر گروه تلگرام «بازگشت پدر خوانده» (@NPR_Th3): همه پیام‌ها و عکس‌ها با نام نویسنده، تاریخ و لینک مستقیم تلگرام.">
+<link rel="canonical" href="https://npr-th3-archive.pages.dev/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="آرشیو بازگشت پدر خوانده">
+<meta property="og:description" content="آرشیو کامل و جستجوپذیر گروه تلگرام «بازگشت پدر خوانده» (@NPR_Th3): همه پیام‌ها و عکس‌ها با نام نویسنده، تاریخ و لینک مستقیم تلگرام.">
+<meta property="og:url" content="https://npr-th3-archive.pages.dev/">
+<meta property="og:locale" content="fa_IR">
+<meta name="twitter:card" content="summary">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="AI access guide">
+<link rel="alternate" type="application/json" href="/manifest.json" title="Archive manifest">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Dataset",
+ "name":"آرشیو گروه بازگشت پدر خوانده (@NPR_Th3)",
+ "description":"Complete searchable archive of the Telegram group @NPR_Th3 (بازگشت پدر خوانده): every message text and photo with author, date and direct Telegram link.",
+ "url":"https://npr-th3-archive.pages.dev/",
+ "inLanguage":"fa",
+ "isAccessibleForFree":true,
+ "distribution":[
+  {"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://npr-th3-archive.pages.dev/manifest.json"},
+  {"@type":"DataDownload","encodingFormat":"text/plain","contentUrl":"https://npr-th3-archive.pages.dev/llms.txt"}]}
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="orb orb-a"></div><div class="orb orb-b"></div>
+  <div class="hero-inner">
+    <div class="hero-badge">آرشیو کامل گروه تلگرام</div>
+    <h1>بازگشت پدر خوانده</h1>
+    <p class="hero-sub" dir="ltr">TREX &nbsp;·&nbsp; @NPR_Th3</p>
+    <p class="hero-desc">همه پیام‌ها و چارت‌های گروه، با نام نویسنده و تاریخ؛ جستجوپذیر، مرتب و همیشه در دسترس.</p>
+    <div class="stats" id="stats"></div>
+    <!--PREVIEW_NOTE-->
+  </div>
+</header>
+
+<div class="toolbar" id="toolbar">
+  <div class="toolbar-inner">
+    <label class="search-box">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="q" type="search" placeholder="جستجو در متن، نام نویسنده یا یوزرنیم…" autocomplete="off">
+      <button id="q-clear" type="button" hidden aria-label="پاک کردن جستجو">×</button>
+    </label>
+    <select id="author" aria-label="فیلتر نویسنده"><option value="">همه نویسنده‌ها</option></select>
+    <select id="year" aria-label="فیلتر سال"><option value="">همه سال‌ها</option></select>
+    <label class="check"><input id="only-photos" type="checkbox"> فقط عکس‌دارها</label>
+    <button id="sort" type="button" title="ترتیب زمانی">قدیمی ← جدید</button>
+    <div class="view-toggle" role="group" aria-label="نوع نمایش">
+      <button id="view-list" type="button" class="active">پیام‌ها</button>
+      <button id="view-grid" type="button">گالری عکس</button>
+    </div>
+  </div>
+  <div class="result-bar">
+    <span id="result-info">در حال بارگذاری…</span>
+    <span id="loading" hidden>در حال جستجو…</span>
+  </div>
+</div>
+
+<main class="wrap">
+  <noscript><p>این آرشیو برای نمایش پیام‌ها به جاوااسکریپت نیاز دارد؛
+  داده کامل به‌صورت JSON در <a href="/manifest.json">manifest.json</a> و
+  راهنمای دسترسی هوش مصنوعی در <a href="/llms.txt">llms.txt</a> در دسترس است.</p></noscript>
+  <div id="list" class="list"></div>
+  <div id="grid" class="grid" hidden></div>
+  <div id="empty" class="empty" hidden>چیزی پیدا نشد. جستجو یا فیلترها را تغییر بده.</div>
+  <nav class="pager" id="pager" aria-label="صفحه‌بندی"></nav>
+</main>
+
+<footer class="footer">
+  آرشیو شخصی <b>علی</b> از گروه «بازگشت پدر خوانده» — هر پیام با نام نویسنده، تاریخ و لینک مستقیم تلگرام.<br>داده کامل برای هوش مصنوعی: <a href="/llms.txt">llms.txt</a> · <a href="/manifest.json">manifest.json</a>
+</footer>
+
+<div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="نمایش عکس">
+  <button class="lb-close" type="button" aria-label="بستن">×</button>
+  <button class="lb-prev" type="button" aria-label="عکس قبلی">‹</button>
+  <figure>
+    <img id="lb-img" alt="">
+    <figcaption id="lb-cap"></figcaption>
+  </figure>
+  <button class="lb-next" type="button" aria-label="عکس بعدی">›</button>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
