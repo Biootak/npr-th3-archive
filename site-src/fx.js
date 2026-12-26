@@ -26,7 +26,8 @@
     const ctx = cv.getContext("2d", { alpha: true });
     if (!ctx) return;
 
-    const COLS = 26, ROWS = 22, GAP_X = 1.0, GAP_Z = 1.15;
+    const small = innerWidth < 700;
+    const COLS = small ? 16 : 26, ROWS = small ? 16 : 22, GAP_X = 1.0, GAP_Z = 1.15;
     const rows = [];
     // seeded PRNG so the scene looks the same on every visit
     let seed = 20261226;
@@ -191,8 +192,8 @@
   /* ---------------- 2) pointer spotlight + 3) tilt ---------------- */
   function pointerFx() {
     if (!finePointer) return;
-    const SPOT = ".card, .stat, .grid figure, .toolbar-panel, .pager button";
-    const TILT = ".stat, .grid figure";
+    const SPOT = ".card, .grid figure, .toolbar-panel, .lp-step, .hero-search";
+    const TILT = ".grid figure";
     let current = null, raf = 0, lastEv = null;
     function apply() {
       raf = 0;
@@ -223,6 +224,69 @@
     });
   }
 
+
+  /* ---------------- hero search + TRex learning path ---------------- */
+  const LABEL_FIX = {"روانشناسی معامله گر":"روان‌شناسی معامله‌گر","کندل شناسی":"کندل‌شناسی","تایم فریم":"تایم‌فریم"};
+  const fixLabel = (s) => LABEL_FIX[s] || s || "";
+  function scrollToResults() {
+    const tb = document.getElementById("toolbar");
+    if (!tb) return;
+    const y = tb.getBoundingClientRect().top + scrollY - 8;
+    scrollTo({ top: y, behavior: reduce ? "auto" : "smooth" });
+    // the app hides the sticky bar while scrolling down; we just
+    // arrived at the results on purpose, so bring it back
+    setTimeout(() => tb.classList.remove("header-hidden"), 750);
+    setTimeout(() => tb.classList.remove("header-hidden"), 1400);
+  }
+  function heroSearch() {
+    const form = document.getElementById("hero-search");
+    const hq = document.getElementById("hero-q"), q = document.getElementById("q");
+    if (!form || !hq || !q) return;
+    form.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const v = hq.value.trim();
+      // a search from the landing area is a fresh question: start clean
+      try { window.ArchiveAPI?.clearFilter?.("all"); } catch {}
+      q.value = v.slice(0, 200);
+      q.dispatchEvent(new Event("input", { bubbles: true }));
+      hq.blur();
+      scrollToResults();
+      if (finePointer) setTimeout(() => q.focus({ preventScroll: true }), 450);
+    });
+    // keep the two boxes in step when the toolbar search changes
+    q.addEventListener("input", () => { if (document.activeElement !== hq) hq.value = q.value; });
+    setTimeout(() => { hq.value = q.value; }, 1200);
+  }
+  function learnPath() {
+    const box = document.getElementById("learn-path");
+    const api = window.ArchiveAPI;
+    if (!box || !api) return;
+    let tries = 0;
+    const tick = () => {
+      const M = api.manifest && api.manifest();
+      if (!M) { if (++tries < 120) setTimeout(tick, 150); return; }
+      const graph = M.topic_graph || {}, layers = graph.layers || {}, labels = graph.labels || {};
+      const counts = Object.fromEntries((M.topics || []).map((t) => [t.code, t.count]));
+      const order = ["structure", "movement", "entry", "management"].filter((k) => layers[k]);
+      if (!order.length) { box.remove(); return; }
+      const esc = api.esc || ((x) => x);
+      const fa = api.faNum || ((x) => x);
+      box.innerHTML = `<p class="lp-title">مسیر یادگیری تیرکس</p><ol class="lp-steps">` + order.map((k, i) => {
+        const L = layers[k];
+        const title = String(L.label || k).replace(/^[\d۰-۹]+\)\s*/, "");
+        const chips = (L.topics || []).filter((t) => counts[t]).slice(0, 4).map((t) =>
+          `<button type="button" class="lp-chip" data-topic="${esc(t)}" data-label="${esc(fixLabel(labels[t] || t))}">${esc(fixLabel(labels[t] || t))}<small>${fa(counts[t])}</small></button>`).join("");
+        return `<li class="lp-step"><span class="lp-num">${fa(i + 1)}</span><div class="lp-body"><b>${esc(title)}</b><div class="lp-chips">${chips}</div></div></li>`;
+      }).join("") + `</ol>`;
+      box.addEventListener("click", (ev) => {
+        const b = ev.target.closest(".lp-chip"); if (!b) return;
+        api.setTopic(b.dataset.topic, b.dataset.label);
+        scrollToResults();
+      });
+    };
+    tick();
+  }
+
   /* ---------------- scroll progress hairline ---------------- */
   function progressBar() {
     const bar = document.createElement("div");
@@ -243,6 +307,8 @@
     try { heroScene(); } catch (e) { console.warn("fx hero", e); }
     try { pointerFx(); } catch (e) { console.warn("fx pointer", e); }
     try { progressBar(); } catch (e) { console.warn("fx progress", e); }
+    try { heroSearch(); } catch (e) { console.warn("fx search", e); }
+    try { learnPath(); } catch (e) { console.warn("fx path", e); }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

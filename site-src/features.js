@@ -435,7 +435,7 @@ function savedPanel() {
       toast("نشان‌شده‌ها پاک شدند");
     }
     if (ev.target.id === "saved-md") {
-      let out = "# نشان‌شده‌های آرشیو ترکس\n\n";
+      let out = "# نشان‌شده‌های آرشیو تیرکس\n\n";
       for (const b of bookmarks) out += entryMarkdown(b) + "\n---\n\n";
       download("trex-bookmarks.md", out);
     }
@@ -534,7 +534,7 @@ function settingsPanel() {
       <span id="set-font-val">${faNum(settings.fontSize)}</span></label>
     <label class="feat-set check"><input type="checkbox" id="set-focus" ${settings.focus ? "checked" : ""}>
       حالت تمرکز (پنهان‌کردن هیرو و تولبار)</label>
-    <p class="feat-empty">میانبرها: <kbd>Ctrl+K</kbd> پالت فرمان · <kbd>/</kbd> جستجو ·
+    <p class="feat-empty">میانبرها: <kbd>Ctrl+K</kbd> پالت فرمان · <kbd>/</kbd> جست‌وجو ·
       <kbd>j</kbd>/<kbd>k</kbd> پیام بعدی/قبلی · <kbd>f</kbd> تمرکز · <kbd>t</kbd> چراغ مطالعه ·
       <kbd>?</kbd> راهنما · <kbd>Esc</kbd> بستن</p>`);
   $("#set-theme", body).addEventListener("change", (e) => {
@@ -558,7 +558,7 @@ function settingsPanel() {
 }
 function helpPanel() {
   openPanel("راهنمای میانبرها", `<div class="feat-item">
-    <p><kbd>Ctrl+K</kbd> پالت فرمان</p><p><kbd>/</kbd> جستجو</p>
+    <p><kbd>Ctrl+K</kbd> پالت فرمان</p><p><kbd>/</kbd> جست‌وجو</p>
     <p><kbd>j</kbd> / <kbd>k</kbd> پیام بعدی / قبلی</p>
     <p><kbd>f</kbd> حالت تمرکز</p><p><kbd>t</kbd> چراغ مطالعه</p>
     <p><kbd>?</kbd> همین راهنما</p><p><kbd>Esc</kbd> بستن پنجره‌ها</p>
@@ -587,14 +587,14 @@ function palette() {
     ["خوانده‌نشده‌ها", () => { const s = $("#study-filter"); if (s) { s.value = "unread"; s.dispatchEvent(new Event("change")); } }],
     ["همه پیام‌ها", () => { const s = $("#study-filter"); if (s) { s.value = ""; s.dispatchEvent(new Event("change")); } }],
     ["خروجی Markdown نشان‌شده‌ها", () => {
-      let out = "# نشان‌شده‌های آرشیو ترکس\n\n";
+      let out = "# نشان‌شده‌های آرشیو تیرکس\n\n";
       for (const b of bookmarks) out += entryMarkdown(b) + "\n---\n\n";
       download("trex-bookmarks.md", out);
     }],
   ];
   const hist0 = LS.get("trex_search_history_v1", []);
   for (const h of (Array.isArray(hist0) ? hist0.filter((x) => typeof x === "string") : []))
-    cmds.push([`جستجوی قبلی: ${h}`, () => {
+    cmds.push([`جست‌وجوی قبلی: ${h}`, () => {
       const q = $("#q"); q.value = h;
       q.dispatchEvent(new Event("input", { bubbles: true }));
     }]);
@@ -1012,7 +1012,7 @@ function annoExportPNG() {
 }
 function annoExportMD() {
   const it = A.lb().items[A.lb().pos] || {};
-  let out = "# حاشیه‌نویسی چارت — آرشیو ترکس\n\n";
+  let out = "# حاشیه‌نویسی چارت — آرشیو تیرکس\n\n";
   if (it.entry?.author) out += `- نویسنده: ${it.entry.author}\n`;
   if (it.entry?.link) out += `- [پیام در تلگرام](${it.entry.link})\n`;
   if (anno.key) out += `\n![چارت](${new URL(anno.key, location.href).href})\n`;
@@ -1904,7 +1904,7 @@ async function notesPanel() {
     } catch { toast("فایل معتبر نیست"); }
   });
   $("#anno-md", body).addEventListener("click", () => {
-    let out = "# یادداشت‌های من — آرشیو ترکس\n\n";
+    let out = "# یادداشت‌های من — آرشیو تیرکس\n\n";
     for (const r of recs) {
       out += `## ${r.author || "چارت"}\n\n![چارت](${new URL(r.imageKey, location.href).href})\n\n`;
       if (r.link) out += `[پیام در تلگرام](${r.link})\n\n`;

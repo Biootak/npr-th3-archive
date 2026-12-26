@@ -10,14 +10,18 @@ let searchPromise = null;
 let results = null;           // null = all entries in order; else entry indices (asc)
 let page = 1, sortDesc = false, view = "list", groupFilter = "";
 let lbItems = [], lbPos = 0, renderSeq = 0, firstRender = true;
-const GROUP_FA = {NPR_Th3:"بازگشت پدر خوانده", trexgodfatherreturn:"سوالات پدر خوانده", ATSTREX98:"سوالات دوره ۹۸"};
+const GROUP_FA = {NPR_Th3:"بازگشت پدرخوانده", trexgodfatherreturn:"سوالات پدرخوانده", ATSTREX98:"سوالات دوره ۹۸"};
 
 const NORM_MAP = {"ي":"ی","ك":"ک","ة":"ه","ؤ":"و","إ":"ا","أ":"ا","‌":" ",
   "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9",
   "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9"};
 const normalize = (s) => (s || "").replace(/[يكؤةإأ‌٠-٩۰-۹]/g, (c) => NORM_MAP[c] || c)
   .replace(/[ً-ٰٟ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
-const cleanLabel = (s) => s || ""; // keep ZWNJ: proper Persian labels
+// Persian orthography fixes for topic labels coming from the data build
+const LABEL_FIX = {"روانشناسی معامله گر":"روان‌شناسی معامله‌گر","کندل شناسی":"کندل‌شناسی",
+  "تایم فریم":"تایم‌فریم",
+  "مدیریت سرمایه و ریسک":"مدیریت سرمایه و ریسک"};
+const cleanLabel = (s) => LABEL_FIX[s] || s || ""; // keep ZWNJ: proper Persian labels
 const esc = (s) => (s || "").replace(/[&<>"']/g,
   (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -104,7 +108,7 @@ async function applyFilters(resetPage = true) {
         document.body.classList.remove("is-filtering");
         $("loading").hidden = true;
         $("result-info").innerHTML =
-          "خطا در بارگذاری ایندکس جستجو. <button type=\"button\" class=\"tool-btn\" id=\"retry-load\">تلاش دوباره</button>";
+          "خطا در بارگذاری ایندکس جست‌وجو. <button type=\"button\" class=\"tool-btn\" id=\"retry-load\">تلاش دوباره</button>";
       }
       return;
     }
@@ -425,7 +429,7 @@ function updateSearchScope() {
   const scope = $("search-scope");
   const label = groupFilter ? `فقط در «${GROUP_FA[groupFilter]}»` : "در هر سه گروه";
   if (scope) scope.textContent = label;
-  $("q").placeholder = `جستجو ${label}…`;
+  $("q").placeholder = `جست‌وجو ${label}…`;
 }
 function renderActiveFilters() {
   const box = $("active-filters"); if (!box) return;
@@ -488,8 +492,8 @@ function setupAuthorCombo() {
   if (!input || !box) return;
   const total = M.authors_count || M.authors?.length || 0;
   input.placeholder = "نویسنده‌ها — جست‌وجو…";
-  input.title = `جستجو در ${faNum(total)} نویسنده`;
-  input.setAttribute("aria-label", `جستجوی نویسنده از میان ${faNum(total)} نویسنده`);
+  input.title = `جست‌وجو در ${faNum(total)} نویسنده`;
+  input.setAttribute("aria-label", `جست‌وجوی نویسنده از میان ${faNum(total)} نویسنده`);
   let items = [], active = -1, openSeq = 0;
   const close = () => { box.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; };
   const render = () => {
@@ -568,7 +572,7 @@ function setupTopicCombo() {
   if (!input || !box) return;
   const topics = (M.topics || []).filter((t) => t.count > 0)
     .sort((x, y) => y.count - x.count);
-  input.placeholder = "موضوع‌ها — جست‌وجو…"; input.title = `جستجو در ${faNum(topics.length)} موضوع`;
+  input.placeholder = "موضوع‌ها — جست‌وجو…"; input.title = `جست‌وجو در ${faNum(topics.length)} موضوع`;
   let items = [], active = -1;
   const close = () => { box.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; };
   const open = () => {
