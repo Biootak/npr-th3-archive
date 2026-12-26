@@ -5,7 +5,7 @@
 آرشیو کامل و جستجوپذیر گروه تلگرام «بازگشت پدر خوانده» و «گروه سوالات پدر خوانده»:
 همه پیام‌ها و عکس‌ها با نام نویسنده، تاریخ و لینک مستقیم تلگرام، روی Cloudflare Pages.
 
-- طراحی سایت: `site-src/` (`index.html` + `styles.css` + `app.js`)
+- طراحی سایت: `site-src/` (`index.html` + `styles.css` + `theme-2026.css` + `app.js` + `features.js` + `fx.js` + `sw.js`) — نسخه ۲۰۲۶ «Aurum Depth» با صحنه سه‌بعدی
 - ساخت سایت از داده: `build_site.py`
 - انتشار: `deploy_token.py` (توکن Cloudflare از stdin، هرگز در کد نیست)
 - بریف طراحی و ساختار داده: `DESIGN-BRIEF-fa.md`

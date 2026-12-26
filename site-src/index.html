@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>آرشیو بازگشت پدر خوانده</title>
-<meta name="description" content="آرشیو کامل و جستجوپذیر گروه تلگرام «بازگشت پدر خوانده» (@NPR_Th3): همه پیام‌ها و عکس‌ها با نام نویسنده، تاریخ و لینک مستقیم تلگرام.">
+<meta name="description" content="آرشیو کامل و جست‌وجوپذیر سه گروه تلگرام ترکس استاد خاکستر: بازگشت پدر خوانده، سوالات پدر خوانده و سوالات دوره ۹۸؛ همه پیام‌ها و عکس‌ها با نام نویسنده، تاریخ، دسته‌بندی موضوعی و لینک مستقیم تلگرام.">
 <link rel="canonical" href="https://npr-th3-archive.pages.dev/">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="website">
 <meta property="og:title" content="آرشیو بازگشت پدر خوانده">
-<meta property="og:description" content="آرشیو کامل و جستجوپذیر گروه تلگرام «بازگشت پدر خوانده» (@NPR_Th3): همه پیام‌ها و عکس‌ها با نام نویسنده، تاریخ و لینک مستقیم تلگرام.">
+<meta property="og:description" content="آرشیو کامل و جست‌وجوپذیر سه گروه تلگرام ترکس استاد خاکستر: بازگشت پدر خوانده، سوالات پدر خوانده و سوالات دوره ۹۸؛ همه پیام‌ها و عکس‌ها با نام نویسنده، تاریخ، دسته‌بندی موضوعی و لینک مستقیم تلگرام.">
 <meta property="og:url" content="https://npr-th3-archive.pages.dev/">
 <meta property="og:locale" content="fa_IR">
 <meta name="twitter:card" content="summary">
@@ -28,40 +28,76 @@
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261226-18">
+<link rel="stylesheet" href="theme-2026.css?v=20261226-18">
+<meta name="theme-color" content="#08070A">
+<meta name="color-scheme" content="dark light">
 </head>
 <body>
 <header class="hero">
-  <div class="orb orb-a"></div><div class="orb orb-b"></div>
-  <div class="hero-inner">
-    <div class="hero-badge">آرشیو کامل گروه تلگرام</div>
-    <h1>بازگشت پدر خوانده</h1>
-    <p class="hero-sub" dir="ltr">TREX &nbsp;·&nbsp; @NPR_Th3</p>
-    <p class="hero-desc">همه پیام‌ها و چارت‌های گروه، با نام نویسنده و تاریخ؛ جستجوپذیر، مرتب و همیشه در دسترس.</p>
+  <canvas id="hero-3d" aria-hidden="true"></canvas>
+  <nav class="topbar">
+    <div class="brand"><span class="brand-mark">T</span><span>آرشیو ترکس</span></div>
+    <div class="topbar-links">
+      <a href="#toolbar">جستجو</a><a href="/llms.txt">دسترسی هوش مصنوعی</a><a href="/manifest.json">داده</a>
+    </div>
+  </nav>
+  <div class="hero-inner" id="hero-inner">
+    <div class="hero-badge"><span class="pulse-dot"></span> آرشیو کامل سه گروه تلگرام</div>
+    <h1>بازگشت <span class="grad-text">پدرخوانده</span></h1>
+    <p class="hero-desc">همه پیام‌ها و چارت‌ها با نام نویسنده و تاریخ؛ جست‌وجوپذیر، دسته‌بندی‌شده مثل قطعه‌های یک پازل، و همیشه در دسترس.</p>
     <div class="stats" id="stats"></div>
     <!--PREVIEW_NOTE-->
   </div>
 </header>
 
 <div class="toolbar" id="toolbar">
-  <div class="toolbar-inner">
+  <div class="toolbar-panel">
+    <div class="group-tabs" role="group" aria-label="انتخاب گروه">
+      <button type="button" data-group="" class="active">همه گروه‌ها<span class="tab-count" data-count-for=""></span></button>
+      <button type="button" data-group="NPR_Th3">بازگشت پدر خوانده<span class="tab-count" data-count-for="NPR_Th3"></span></button>
+      <button type="button" data-group="trexgodfatherreturn">سوالات پدر خوانده<span class="tab-count" data-count-for="trexgodfatherreturn"></span></button>
+      <button type="button" data-group="ATSTREX98">سوالات دوره ۹۸<span class="tab-count" data-count-for="ATSTREX98"></span></button>
+    </div>
     <label class="search-box">
       <span class="search-icon" aria-hidden="true">⌕</span>
-      <input id="q" type="search" placeholder="جستجو در متن، نام نویسنده یا یوزرنیم…" autocomplete="off">
-      <button id="q-clear" type="button" hidden aria-label="پاک کردن جستجو">×</button>
+      <input id="q" type="text" spellcheck="false" inputmode="search" placeholder="جستجو در متن، نام نویسنده یا نام کاربری…" autocomplete="off" enterkeyhint="search" aria-label="جستجو در آرشیو">
+      <span id="search-scope" class="search-scope">در هر سه گروه</span>
+      <kbd class="search-kbd" aria-hidden="true">/</kbd>
+      <button id="q-clear" type="button" hidden aria-label="پاک‌کردن جستجو">×</button>
     </label>
-    <select id="author" aria-label="فیلتر نویسنده"><option value="">همه نویسنده‌ها</option></select>
-    <select id="year" aria-label="فیلتر سال"><option value="">همه سال‌ها</option></select>
-    <label class="check"><input id="only-photos" type="checkbox"> فقط عکس‌دارها</label>
-    <button id="sort" type="button" title="ترتیب زمانی">قدیمی ← جدید</button>
-    <div class="view-toggle" role="group" aria-label="نوع نمایش">
-      <button id="view-list" type="button" class="active">پیام‌ها</button>
-      <button id="view-grid" type="button">گالری عکس</button>
+    <button type="button" id="filters-toggle" class="filters-toggle" aria-expanded="false">فیلترها ▾</button>
+    <div class="toolbar-inner">
+      <input type="hidden" id="author" value="">
+      <div class="author-combo">
+        <input id="author-search" type="text" spellcheck="false" placeholder="نویسنده‌ها — جست‌وجو…" autocomplete="off"
+          role="combobox" aria-expanded="false" aria-controls="author-listbox" aria-autocomplete="list"
+          aria-label="جستجوی نویسنده">
+        <button type="button" id="author-clear" class="author-clear" hidden aria-label="پاک‌کردن نویسنده">×</button>
+        <ul id="author-listbox" class="author-listbox" role="listbox" hidden></ul>
+      </div>
+      <input type="hidden" id="topic" value="">
+      <div class="author-combo topic-combo">
+        <input id="topic-search" type="text" spellcheck="false" placeholder="موضوع‌ها — جست‌وجو…" autocomplete="off"
+          role="combobox" aria-expanded="false" aria-controls="topic-listbox" aria-autocomplete="list"
+          aria-label="جستجوی موضوع">
+        <button type="button" id="topic-clear" class="author-clear" hidden aria-label="پاک‌کردن موضوع">×</button>
+        <ul id="topic-listbox" class="author-listbox" role="listbox" hidden></ul>
+      </div>
+      <label class="sr-only" for="year">سال</label><select id="year" title="فیلتر سال" aria-label="فیلتر سال"><option value="">همه سال‌ها</option></select>
+      <label class="check"><input id="only-photos" type="checkbox"><span>فقط عکس‌دارها</span></label>
+      <button id="sort" type="button" class="tool-btn" title="ترتیب زمانی">قدیمی ← جدید</button>
+      <div class="view-toggle" role="group" aria-label="نوع نمایش">
+        <button id="view-list" type="button" class="active">پیام‌ها</button>
+        <button id="view-grid" type="button">گالری عکس</button>
+      </div>
     </div>
-  </div>
-  <div class="result-bar">
-    <span id="result-info">در حال بارگذاری…</span>
-    <span id="loading" hidden>در حال جستجو…</span>
+    <div class="related-topics" id="related-topics" hidden></div>
+    <div class="active-filters" id="active-filters" hidden></div>
+    <div class="result-bar">
+      <span id="result-info" role="status" aria-live="polite">در حال بارگذاری…</span>
+      <span id="loading" hidden>در حال جستجو…</span>
+    </div>
   </div>
 </div>
 
@@ -69,26 +105,38 @@
   <noscript><p>این آرشیو برای نمایش پیام‌ها به جاوااسکریپت نیاز دارد؛
   داده کامل به‌صورت JSON در <a href="/manifest.json">manifest.json</a> و
   راهنمای دسترسی هوش مصنوعی در <a href="/llms.txt">llms.txt</a> در دسترس است.</p></noscript>
+  <nav class="pager pager-top" id="pager-top" aria-label="صفحه‌بندی بالا"></nav>
+  <div id="skeleton" class="list" aria-hidden="true"></div>
   <div id="list" class="list"></div>
   <div id="grid" class="grid" hidden></div>
-  <div id="empty" class="empty" hidden>چیزی پیدا نشد. جستجو یا فیلترها را تغییر بده.</div>
+  <div id="empty" class="empty" hidden>
+    <p class="empty-title">چیزی با این فیلترها پیدا نشد</p>
+    <p class="empty-hint">فیلترها را کمتر کن یا جستجو را تغییر بده.</p>
+    <button type="button" id="empty-clear" class="tool-btn">پاک‌کردن همه فیلترها</button>
+  </div>
   <nav class="pager" id="pager" aria-label="صفحه‌بندی"></nav>
 </main>
 
 <footer class="footer">
-  آرشیو شخصی <b>علی</b> از گروه «بازگشت پدر خوانده» — هر پیام با نام نویسنده، تاریخ و لینک مستقیم تلگرام.<br>داده کامل برای هوش مصنوعی: <a href="/llms.txt">llms.txt</a> · <a href="/manifest.json">manifest.json</a>
+  آرشیو شخصی <b>علی</b> از گروه‌های ترکس استاد خاکستر — هر پیام با نام نویسنده، تاریخ و لینک مستقیم تلگرام.<br>
+  داده کامل برای هوش مصنوعی: <a href="/llms.txt">llms.txt</a> · <a href="/manifest.json">manifest.json</a>
 </footer>
 
 <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="نمایش عکس">
-  <button class="lb-close" type="button" aria-label="بستن">×</button>
-  <button class="lb-prev" type="button" aria-label="عکس قبلی">‹</button>
+  <button class="lb-close" type="button" aria-label="بستن" title="بستن"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="lb-stage">
+  <button class="lb-prev" type="button" aria-label="عکس قبلی" title="عکس قبلی"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"/></svg></button>
   <figure>
     <img id="lb-img" alt="">
     <figcaption id="lb-cap"></figcaption>
   </figure>
-  <button class="lb-next" type="button" aria-label="عکس بعدی">›</button>
+  <button class="lb-next" type="button" aria-label="عکس بعدی" title="عکس بعدی"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 5-7 7 7 7"/></svg></button>
+  </div>
 </div>
 
-<script src="app.js"></script>
+<button type="button" id="to-top" class="to-top" hidden aria-label="بازگشت به بالا">↑</button>
+<script src="app.js?v=20261226-18"></script>
+<script src="features.js?v=20261226-18"></script>
+<script src="fx.js?v=20261226-18" defer></script>
 </body>
 </html>

@@ -6,7 +6,8 @@ Usage (full build, after extraction finishes):
         --input data/messages.jsonl --photos data/photos --out site
 
 Output is a self-contained static directory (no CDN, no build deps):
-    site/index.html, styles.css, app.js
+    site/index.html, styles.css, theme-2026.css, app.js, features.js,
+    fx.js, sw.js (everything in site-src/)
     site/manifest.json          counts, authors, years, shard map
     site/data/shard-*.json      full entries, 1000 per shard
     site/data/search-*.json     normalised search index shards
@@ -131,8 +132,11 @@ def main() -> int:
     print(f"messages={len(msgs)} entries={len(entries)} skipped_empty={skipped}")
 
     (out / "data").mkdir(parents=True, exist_ok=True)
-    for name in ("index.html", "styles.css", "app.js"):
-        shutil.copyfile(SRC / name, out / name)
+    # copy every front-end file in site-src (index.html, styles.css,
+    # theme-2026.css, app.js, features.js, fx.js, sw.js, ...)
+    for src_file in sorted(SRC.iterdir()):
+        if src_file.is_file() and not src_file.name.startswith("."):
+            shutil.copyfile(src_file, out / src_file.name)
     if args.preview_note:
         idx = out / "index.html"
         html = idx.read_text(encoding="utf-8")
