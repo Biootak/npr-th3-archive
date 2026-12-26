@@ -46,18 +46,19 @@
     }
     for (let r = 0; r < ROWS; r++) rows.push(makeRow());
 
-    const dust = Array.from({ length: 70 }, () => ({
+    const dust = Array.from({ length: 36 }, () => ({
       x: (rnd() - 0.5) * COLS * GAP_X, y: rnd() * 5 - 1, z: rnd() * ROWS * GAP_Z,
       s: 0.5 + rnd() * 1.6, v: 0.15 + rnd() * 0.35,
     }));
 
-    let W = 0, H = 0, dpr = 1;
+    let W = 0, H = 0, dpr = 1, still = false;
     function resize() {
       const r = hero.getBoundingClientRect();
-      dpr = Math.min(devicePixelRatio || 1, 1.5);
+      dpr = 1;
       W = Math.max(1, r.width); H = Math.max(1, r.height);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (still) requestAnimationFrame(frame);
     }
     resize();
     addEventListener("resize", resize, { passive: true });
@@ -86,7 +87,11 @@
       return [W / 2 + X * f, H * 0.7 - Y2 * f, Z2];
     }
 
+    let lastDraw = 0;
+    const FRAME_MS = 1000 / 30;
     function frame(now) {
+      if (running && !reduce && now - lastDraw < FRAME_MS) { requestAnimationFrame(frame); return; }
+      lastDraw = now;
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (!reduce) offset += dt * 0.55;
       mx += (tx - mx) * 0.06; my += (ty - my) * 0.06;
@@ -135,15 +140,9 @@
           ctx.moveTo(pTL[0], pTL[1]); ctx.lineTo(pTR[0], pTR[1]);
           ctx.lineTo(pTRb[0], pTRb[1]); ctx.lineTo(pTLb[0], pTLb[1]); ctx.closePath(); ctx.fill();
           // front face (gradient body)
-          const g = ctx.createLinearGradient(0, pTL[1], 0, pBL[1]);
-          if (up) {
-            g.addColorStop(0, isPaper ? `rgba(184,145,43,${alpha * 0.5})` : `rgba(232,190,80,${alpha})`);
-            g.addColorStop(1, isPaper ? `rgba(184,145,43,${alpha * 0.15})` : `rgba(120,86,22,${alpha * 0.85})`);
-          } else {
-            g.addColorStop(0, isPaper ? `rgba(90,70,40,${alpha * 0.35})` : `rgba(92,64,36,${alpha * 0.95})`);
-            g.addColorStop(1, isPaper ? `rgba(90,70,40,${alpha * 0.1})` : `rgba(36,26,16,${alpha * 0.9})`);
-          }
-          ctx.fillStyle = g;
+          ctx.fillStyle = up
+            ? (isPaper ? `rgba(184,145,43,${alpha * 0.35})` : `rgba(196,150,52,${alpha * 0.92})`)
+            : (isPaper ? `rgba(90,70,40,${alpha * 0.22})` : `rgba(70,50,30,${alpha * 0.92})`);
           ctx.beginPath();
           ctx.moveTo(pTL[0], pTL[1]); ctx.lineTo(pTR[0], pTR[1]);
           ctx.lineTo(pBR[0], pBR[1]); ctx.lineTo(pBL[0], pBL[1]); ctx.closePath(); ctx.fill();
@@ -177,7 +176,9 @@
       running = true; last = performance.now(); requestAnimationFrame(frame);
     }
     function stop() { running = false; }
-    if (reduce) { requestAnimationFrame(frame); return; }
+    // weak devices / data saver: one still frame, no animation loop
+    const weak = (navigator.hardwareConcurrency || 8) <= 4 || navigator.connection?.saveData;
+    if (reduce || weak) { still = true; requestAnimationFrame(frame); return; }
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : stop(); })
         .observe(hero);

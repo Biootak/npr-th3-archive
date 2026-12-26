@@ -471,3 +471,24 @@ html[data-theme="paper"] .lp-chip{background:rgba(120,90,30,.05);color:#2A2114}
 #lightbox #lb-img{max-width:100%!important;max-height:100%!important;justify-self:center;align-self:center}
 #lightbox{grid-template-columns:minmax(0,1fr)!important}
 #lightbox .lb-tools,#lightbox .anno-bar{justify-self:center}
+
+/* =====================================================================
+   v3.3 performance (2026-12-26): same look, far less paint work.
+   No infinite animations on large/filtered layers, no blend overlay,
+   blur only on the few floating bars that need it.
+   ===================================================================== */
+body::before{animation:none;filter:none;inset:0;
+  background:
+    radial-gradient(60vw 40vw at 82% 0%,rgba(217,180,74,.13),transparent 62%),
+    radial-gradient(50vw 36vw at 8% 30%,rgba(120,72,180,.06),transparent 62%),
+    radial-gradient(60vw 44vw at 60% 100%,rgba(160,104,30,.08),transparent 62%)}
+body::after{display:none}
+.hero h1 .grad-text{animation:none;background-position:30% 0}
+.hero-badge::before{animation:none;background:linear-gradient(90deg,rgba(240,213,142,.15),rgba(240,213,142,.7),rgba(240,213,142,.15))}
+.stat,.lp-step,.card,.grid figure{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.lp-step{background:var(--glass),rgba(16,14,13,.88)}
+.hero-search{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.toolbar-panel{backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
+.topbar{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card{will-change:auto}
+#hero-3d{contain:strict}
