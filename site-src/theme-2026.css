@@ -492,3 +492,33 @@ body::after{display:none}
 .topbar{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .card{will-change:auto}
 #hero-3d{contain:strict}
+
+/* v3.4 modern eraser */
+.anno-pop-erase{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.anno-clear-all{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,120,90,.45);
+  background:rgba(255,120,90,.12);color:#ffb3a0;border-radius:999px;padding:6px 12px;
+  font:inherit;font-size:.85rem;cursor:pointer;transition:background .15s,transform .15s}
+.anno-clear-all svg{width:15px;height:15px}
+.anno-clear-all:hover:not(:disabled){background:rgba(255,120,90,.24);transform:translateY(-1px)}
+.anno-clear-all:disabled{opacity:.4;cursor:default}
+html[data-theme="paper"] .anno-clear-all{color:#b4442c}
+#lb-canvas[data-tool="erase"]{cursor:none}
+#feat-toast.has-action{display:flex;align-items:center;gap:12px}
+#feat-toast .toast-action{border:0;border-radius:999px;padding:4px 12px;font:inherit;font-weight:700;
+  background:linear-gradient(180deg,#f0d58e,#c99a2e);color:#1a1307;cursor:pointer}
+#feat-toast.show.has-action{pointer-events:auto}
+.anno-popover.anno-pop-erase{width:max-content;max-width:calc(100vw - 24px);flex-wrap:wrap}
+.anno-pop-erase button{white-space:nowrap}
+.anno-pop-erase .anno-seg button{padding:6px 12px}
+/* text buttons inside annotation popovers keep their natural width */
+#lightbox .anno-popover .anno-seg button,#lightbox .anno-popover .anno-clear-all,#lightbox .anno-popover .anno-stamp{
+  width:auto!important;min-width:0!important;height:30px!important;min-height:30px!important;
+  padding:0 12px!important;border-radius:999px!important;font-size:.8rem;white-space:nowrap}
+#lightbox .anno-popover .anno-clear-all{border:1px solid rgba(255,120,90,.45)!important;background:rgba(255,120,90,.12)!important;color:#ffb3a0!important}
+#lightbox .anno-popover .anno-clear-all:disabled{opacity:.4}
+#lightbox .anno-popover .anno-clear-all svg{width:14px;height:14px}
+@media (max-width:760px){#lightbox .anno-popover .anno-seg button,#lightbox .anno-popover .anno-clear-all{height:34px!important;min-height:34px!important}}
+@media (max-width:760px){
+  #lightbox .anno-popover{position:fixed;top:58px;left:8px;right:8px;inset-inline-start:auto;
+    width:auto!important;max-width:none!important;transform:none;animation:none}
+}

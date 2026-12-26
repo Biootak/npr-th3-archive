@@ -94,13 +94,21 @@ async function migrateIdentity() {
 }
 
 let toastTimer;
-function toast(msg) {
+function toast(msg, action) {
   let t = $("#feat-toast");
   if (!t) { t = document.createElement("div"); t.id = "feat-toast";
     t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite");
     document.body.append(t); }
   t.textContent = msg; t.classList.add("show");
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  t.classList.toggle("has-action", !!action);
+  if (action) {
+    const b = document.createElement("button"); b.type = "button";
+    b.className = "toast-action"; b.textContent = action.label;
+    b.addEventListener("click", () => { action.run(); t.classList.remove("show"); });
+    t.append(b);
+  }
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), action ? 6000 : 2600);
 }
 function download(name, text, mime = "text/markdown;charset=utf-8") {
   const a = document.createElement("a");
@@ -572,7 +580,7 @@ function helpPanel() {
       <kbd>L</kbd> خط · <kbd>A</kbd> پیکان · <kbd>R</kbd> چارچوب · <kbd>O</kbd> بیضی ·
       <kbd>G</kbd> مسیر · <kbd>T</kbd> متن · <kbd>N</kbd> یادداشت · <kbd>S</kbd> مُهر ·
       <kbd>E</kbd> پاک‌کن · <kbd>Space</kbd> جابه‌جایی عکس</p>
-    <p><kbd>Delete</kbd> حذف برگزیده · <kbd>Ctrl+Z</kbd> واگرد · <kbd>Ctrl+D</kbd> رونوشت ·
+    <p><kbd>Delete</kbd> حذف برگزیده · <kbd>Shift+Delete</kbd> پاک کردن همه · <kbd>Ctrl+Z</kbd> واگرد · <kbd>Ctrl+D</kbd> رونوشت ·
       <kbd>[</kbd> <kbd>]</kbd> ضخامت · کلیدهای جهت‌دار جابه‌جایی ریز برگزیده ·
       <kbd>Shift</kbd> هنگام کشیدن: خط راست/مربع کامل · دابل‌کلیک روی متن: ویرایش</p>
     <p>متن پیام را انتخاب کن تا دکمه هایلایت بیاید.</p></div>`);
@@ -655,12 +663,14 @@ const TOOLS = [["select","برگزیدن","V"],["hand","جابه‌جایی عک
   ["stamp","مُهر","S"],["erase","پاک‌کن","E"]];
 const TOOL_KEY = { v:"select", p:"pen", h:"highlight", l:"line", a:"arrow",
   r:"rect", o:"ellipse", g:"path", t:"text", n:"note", i:"pin", s:"stamp", e:"erase" };
+const ERASE_PX = { 1: 9, 2: 18, 3: 34 };
 let anno = { tool: "pen", color: "#e3b93e", width: 3, dash: "solid", fill: false,
   objects: [], pass: 0,
   passes: [{ label: "گذر ۱", objects: [] }], selected: null, selectedIds: [],
   undo: [], redo: [], key: null, on: false, panel: null, stamp: "SL",
   pending: null, loadSeq: 0, aspect: 4 / 3, pxY: 1 / 600, cursor: null,
-  hover: null, space: false, pathDraft: null };
+  hover: null, space: false, pathDraft: null,
+  eraseMode: "object", eraseSize: 2, eraseMarks: null, eraseTrail: null };
 const selIds = () => anno.selectedIds.length ? anno.selectedIds
   : (anno.selected ? [anno.selected] : []);
 const setSel = (ids) => { anno.selectedIds = [...new Set(ids.filter(Boolean))];
@@ -911,7 +921,11 @@ function annoPaint(ctx, W, H) {
     }
     ctx.restore();
   };
-  for (const o of anno.objects) drawObj(o);
+  const marks = anno.eraseMarks;
+  for (const o of anno.objects) {
+    if (marks && marks.has(o.id)) { ctx.save(); ctx.globalAlpha = .22; drawObj(o); ctx.restore(); }
+    else drawObj(o);
+  }
   if (!onMain) { ctx.restore(); return; }
   /* path draft preview */
   if (anno.pathDraft?.pts?.length) {
@@ -936,12 +950,26 @@ function annoPaint(ctx, W, H) {
     ctx.restore();
   }
   /* eraser ring */
-  if (anno.on && anno.tool === "erase" && anno.cursor) {
-    ctx.save(); ctx.strokeStyle = "rgba(243,236,221,.9)"; ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.ellipse(X(anno.cursor[0]), Y(anno.cursor[1]),
-      16 * anno.pxY * H / anno.aspect * anno.aspect, 16 * anno.pxY * H, 0, 0, 7);
-    ctx.stroke(); ctx.restore();
+  if (anno.on && anno.tool === "erase") {
+    const rPx = ERASE_PX[anno.eraseSize] * anno.pxY * H;
+    const tr = anno.eraseTrail;
+    if (tr && tr.length > 1) { /* fading laser trail like modern whiteboards */
+      ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (let i = 1; i < tr.length; i++) {
+        const a = i / tr.length;
+        ctx.strokeStyle = `rgba(255,120,90,${.12 + a * .45})`;
+        ctx.lineWidth = Math.max(2, rPx * 2 * (.35 + a * .65));
+        ctx.beginPath(); ctx.moveTo(X(tr[i - 1][0]), Y(tr[i - 1][1]));
+        ctx.lineTo(X(tr[i][0]), Y(tr[i][1])); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (anno.cursor) {
+      ctx.save(); ctx.lineWidth = 1.5;
+      ctx.fillStyle = "rgba(255,120,90,.10)"; ctx.strokeStyle = "rgba(255,240,230,.95)";
+      ctx.beginPath(); ctx.arc(X(anno.cursor[0]), Y(anno.cursor[1]), rPx, 0, 7);
+      ctx.fill(); ctx.stroke(); ctx.restore();
+    }
   }
   /* selection frame + handles (single) / frames (multi) */
   const ids = selIds();
@@ -1086,6 +1114,13 @@ function openTextEditor(x, y, kind, existing) {
   });
   inp.addEventListener("pointerdown", (e) => e.stopPropagation());
 }
+function annoClearAll() {
+  if (!anno.objects.length) return;
+  const n = anno.objects.length;
+  annoSnapshot(); anno.objects = []; setSel([]);
+  anno.eraseMarks = null; annoPaint(); annoSave();
+  toast(`${faNum(n)} شکل پاک شد`, { label: "واگرد", run: () => annoUndoRedo(anno.undo, anno.redo) });
+}
 function annoDeleteSelected() {
   const ids = selIds(); if (!ids.length) return;
   annoSnapshot();
@@ -1111,8 +1146,11 @@ function annoUndoRedo(from, to) {
 }
 function setAnnoTool(t) {
   if (anno.pathDraft) finishPath();
+  const prev = anno.tool;
   anno.tool = t;
-  anno.panel = t === "stamp" ? (anno.panel === "stamp" ? null : "stamp") : null;
+  anno.panel = t === "stamp" ? (anno.panel === "stamp" ? null : "stamp")
+    : t === "erase" ? (prev === "erase" && anno.panel === "erase" ? null : "erase") : null;
+  anno.eraseMarks = null; anno.eraseTrail = null;
   closeTextEditor();
   const cv = $("#lb-canvas");
   if (cv) cv.dataset.tool = t;
@@ -1153,6 +1191,19 @@ function annoBar() {
         <button type="button" id="anno-fill" class="${anno.fill ? "active" : ""}"
           aria-pressed="${anno.fill}">پرکردن شکل</button>
       </div></div>`;
+  else if (panel === "erase") pop =
+    `<div class="anno-popover anno-pop-erase" role="group" aria-label="پاک‌کن">
+      <div class="anno-seg" role="group" aria-label="روش پاک کردن">
+        <button type="button" data-erase-mode="object" class="${anno.eraseMode === "object" ? "active" : ""}">کل شکل</button>
+        <button type="button" data-erase-mode="partial" class="${anno.eraseMode === "partial" ? "active" : ""}">بخشی از خط</button>
+      </div>
+      <div class="anno-seg" role="group" aria-label="اندازهٔ پاک‌کن">
+        ${[[1, "ریز"], [2, "متوسط"], [3, "درشت"]].map(([v, l]) =>
+          `<button type="button" data-erase-size="${v}" class="${anno.eraseSize === v ? "active" : ""}">${l}</button>`).join("")}
+      </div>
+      <button type="button" id="anno-clear-all" class="anno-clear-all" ${anno.objects.length ? "" : "disabled"}>
+        ${icon("trash")}<span>پاک کردن همه (${faNum(anno.objects.length)})</span></button>
+    </div>`;
   else if (panel === "stamp") pop =
     `<div class="anno-popover anno-pop-stamp" role="group" aria-label="مُهر اصطلاح‌ها">` +
     STAMPS.map((t) => `<button type="button" data-stamp-pick="${t}" class="anno-stamp ${anno.stamp === t ? "active" : ""}">${t}</button>`).join("") + `</div>`;
@@ -1237,6 +1288,13 @@ function annoBar() {
       anno.stamp = b.dataset.stampPick; anno.tool = "stamp"; anno.panel = null;
       annoBar(); toast(`مُهر ${anno.stamp} — روی عکس بزن`);
     }));
+  bar.querySelectorAll("[data-erase-mode]").forEach((b) => b.addEventListener("click", () => {
+    anno.eraseMode = b.dataset.eraseMode; anno.panel = "erase"; annoBar();
+  }));
+  bar.querySelectorAll("[data-erase-size]").forEach((b) => b.addEventListener("click", () => {
+    anno.eraseSize = +b.dataset.eraseSize; anno.panel = "erase"; annoBar(); annoPaint();
+  }));
+  $("#anno-clear-all", bar)?.addEventListener("click", () => { anno.panel = "erase"; annoClearAll(); });
   $("#anno-undo", bar).addEventListener("click", () => annoUndoRedo(anno.undo, anno.redo));
   $("#anno-redo", bar).addEventListener("click", () => annoUndoRedo(anno.redo, anno.undo));
   $("#anno-del", bar).addEventListener("click", annoDeleteSelected);
@@ -1473,37 +1531,100 @@ function injectViewer() {
     } else if (annoDrag.snapped) {
       anno.objects = JSON.parse(anno.undo.pop() || "[]");
     }
+    anno.eraseMarks = null; anno.eraseTrail = null;
     annoDrag = null; anno.marquee = null; hud(null); annoPaint(); annoBar();
   };
-  /* partial eraser: freehand strokes split around the eraser ring,
-     whole shapes delete. Returns true if anything changed. */
-  const eraseAt = (x, y) => {
-    const R = Math.max(.014, 16 * anno.pxY);
-    const top = hit(x, y);
-    let changed = false;
-    const out = [];
+  /* Modern eraser.
+     • "object" mode (default): every shape the swipe touches is marked
+       (faded preview) and removed together on release — one undo step.
+       Hit-testing follows each shape's real outline, so an empty box is
+       only erased on its border, not when you rub a line inside it.
+     • "partial" mode: freehand/path strokes split around the ring.
+     The swipe is interpolated between pointer samples, so fast strokes
+     never skip a thin line. */
+  const eraseR = () => Math.max(.006, ERASE_PX[anno.eraseSize] * anno.pxY);
+  const touches = (o, x, y, R) => {
+    const [hx, hy] = unrotate(o, x, y);
+    const pad = R + Math.max(1.5, o.width || 3) * anno.pxY *
+      (o.type === "highlight" ? 3.5 : .5);
+    if (o.pts) {
+      if (o.pts.length === 1) return dist(hx, hy, ...o.pts[0]) < pad;
+      for (let j = 1; j < o.pts.length; j++)
+        if (segDist(hx, hy, ...o.pts[j - 1], ...o.pts[j]) < pad) return true;
+      return false;
+    }
+    if (o.type === "line" || o.type === "arrow")
+      return segDist(hx, hy, o.x, o.y, o.x2 ?? o.x, o.y2 ?? o.y) < pad;
+    const b = annoBBox(o);
+    if (o.type === "rect" && !o.fill) {
+      const x1 = b.x, y1 = b.y, x2 = b.x + b.w, y2 = b.y + b.h;
+      return Math.min(segDist(hx, hy, x1, y1, x2, y1), segDist(hx, hy, x2, y1, x2, y2),
+        segDist(hx, hy, x2, y2, x1, y2), segDist(hx, hy, x1, y2, x1, y1)) < pad;
+    }
+    if (o.type === "ellipse") {
+      const rx = b.w / 2 * anno.aspect, ry = b.h / 2;
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      const dx = (hx - cx) * anno.aspect, dy = hy - cy;
+      if (rx < 1e-4 || ry < 1e-4) return Math.hypot(dx, dy) < pad;
+      const k = Math.hypot(dx / rx, dy / ry);
+      if (o.fill && k <= 1) return true;
+      return Math.abs(k - 1) * Math.min(rx, ry) < pad;
+    }
+    const t = R;
+    return hx >= b.x - t / anno.aspect && hx <= b.x + b.w + t / anno.aspect &&
+      hy >= b.y - t && hy <= b.y + b.h + t;
+  };
+  const sweep = (from, to, fn) => { // call fn at points spaced ≤ R/2 apart
+    const R = eraseR();
+    const d = from ? dist(...from, ...to) : 0;
+    const n = Math.max(1, Math.ceil(d / (R * .5)));
+    for (let i = from ? 1 : 0; i <= n; i++) {
+      const k = from ? i / n : 1;
+      fn(from ? from[0] + (to[0] - from[0]) * k : to[0],
+         from ? from[1] + (to[1] - from[1]) * k : to[1], R);
+    }
+  };
+  const markAt = (x, y, R) => {
+    let any = false;
+    for (const o of anno.objects)
+      if (!anno.eraseMarks.has(o.id) && touches(o, x, y, R)) { anno.eraseMarks.add(o.id); any = true; }
+    return any;
+  };
+  const splitAt = (x, y, R) => {
+    let changed = false; const out = [];
     for (const o of anno.objects) {
-      if (o.pts && o.type !== "path") {
-        let run = [], touched = false;
-        const flush = () => {
-          if (run.length >= 2) out.push({ ...o, id: touched ? newId() : o.id, pts: run });
-          else if (run.length === 1 && !touched) out.push(o);
-          run = [];
-        };
-        for (const pt of o.pts) {
-          if (dist(x, y, ...pt) < R) { touched = true; changed = true; flush(); }
-          else run.push(pt);
+      if (o.pts && o.pts.length > 1) {
+        const [hx, hy] = unrotate(o, x, y);
+        if (!touches(o, x, y, R)) { out.push(o); continue; }
+        /* densify so long straight segments split cleanly too */
+        const dense = [o.pts[0]];
+        for (let j = 1; j < o.pts.length; j++) {
+          const a = o.pts[j - 1], b = o.pts[j];
+          const m = Math.max(1, Math.ceil(dist(...a, ...b) / (R * .4)));
+          for (let i = 1; i <= m; i++) dense.push([a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m]);
         }
-        flush();
-      } else if (o === top) changed = true; // whole shape under the ring
+        let run = [];
+        const flush = () => { if (run.length >= 2) out.push({ ...o, id: newId(), pts: run }); run = []; };
+        for (const pt of dense) { if (dist(hx, hy, ...pt) < R) flush(); else run.push(pt); }
+        flush(); changed = true;
+      } else if (touches(o, x, y, R)) changed = true; // shapes go whole
       else out.push(o);
     }
-    if (changed) {
-      const keep = new Set(out.map((o) => o.id));
-      setSel(selIds().filter((id) => keep.has(id)));
-      anno.objects = out; annoPaint();
-    }
+    if (changed) anno.objects = out;
     return changed;
+  };
+  const eraseStep = (pt) => {
+    const d = annoDrag, prev = d.last; d.last = pt;
+    anno.eraseTrail = [...(anno.eraseTrail || []), pt].slice(-14);
+    if (anno.eraseMode === "partial") {
+      sweep(prev, pt, (x, y, R) => {
+        const before = d.snapped ? null : JSON.stringify(anno.objects);
+        if (splitAt(x, y, R) && !d.snapped) {
+          anno.undo.push(before); anno.redo = []; d.snapped = true;
+        }
+      });
+    } else sweep(prev, pt, markAt);
+    annoPaint();
   };
   cv.addEventListener("pointerdown", (e) => {
     if (!anno.on) return;
@@ -1548,11 +1669,10 @@ function injectViewer() {
       annoPaint(); annoBar(); return;
     }
     if (t === "erase") {
-      annoDrag = { erasing: true, snapped: false };
-      const before = JSON.stringify(anno.objects);
-      if (eraseAt(x, y)) {
-        anno.undo.push(before); anno.redo = []; annoDrag.snapped = true; annoBar();
-      }
+      if (anno.panel === "erase") { anno.panel = null; annoBar(); }
+      annoDrag = { erasing: true, snapped: false, last: null };
+      anno.eraseMarks = new Set(); anno.eraseTrail = [];
+      eraseStep([x, y]);
       return;
     }
     if (t === "text" || t === "note") { openTextEditor(x, y, t); return; }
@@ -1604,13 +1724,9 @@ function injectViewer() {
       applyZoom(); return;
     }
     if (annoDrag.erasing) {
-      if (!annoDrag.snapped) {
-        const before = JSON.stringify(anno.objects);
-        if (eraseAt(x, y)) {
-          anno.undo.push(before); anno.redo = []; annoDrag.snapped = true;
-          annoBar();
-        }
-      } else eraseAt(x, y);
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+      if (evs.length > 1) evs.forEach((ce) => eraseStep(pos(ce)));
+      else eraseStep([x, y]);
       return;
     }
     if (annoDrag.marquee) {
@@ -1780,7 +1896,19 @@ function injectViewer() {
         annoSave();
       }
     } else if (annoDrag.erasing) {
-      if (annoDrag.snapped) annoSave();
+      const marks = anno.eraseMarks;
+      if (anno.eraseMode === "object" && marks && marks.size) {
+        annoSnapshot();
+        anno.objects = anno.objects.filter((o) => !marks.has(o.id));
+        annoDrag.snapped = true;
+      }
+      anno.eraseMarks = null; anno.eraseTrail = null;
+      if (annoDrag.snapped) {
+        const keep = new Set(anno.objects.map((o) => o.id));
+        setSel(selIds().filter((id) => keep.has(id)));
+        annoSave(); annoBar();
+      }
+      annoPaint();
     } else if (annoDrag.marquee) {
       anno.marquee = null; annoPaint(); annoBar();
     } else if (annoDrag.handle || annoDrag.moved) annoSave();
@@ -1814,6 +1942,9 @@ function injectViewer() {
     if (mod && k === "y") { ev.preventDefault(); annoUndoRedo(anno.redo, anno.undo); return; }
     if (mod && k === "d") { ev.preventDefault(); ev.stopPropagation(); annoDuplicateSelected(); return; }
     if (mod) return;
+    if (ev.shiftKey && (ev.key === "Delete" || ev.key === "Backspace")) {
+      ev.preventDefault(); ev.stopPropagation(); annoClearAll(); return;
+    }
     if (ev.key === "Delete" || ev.key === "Backspace") {
       if (selIds().length) { ev.preventDefault(); ev.stopPropagation(); annoDeleteSelected(); }
       return;
