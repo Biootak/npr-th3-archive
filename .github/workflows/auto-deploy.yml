@@ -1,0 +1,29 @@
+name: Deploy frontend to Cloudflare Pages (data preserved)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site-src/**"
+      - "deploy_frontend.py"
+      - "deploy-manifest.json"
+      - ".github/workflows/auto-deploy.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Deploy frontend (full manifest, data preserved)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 deploy_frontend.py
