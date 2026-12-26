@@ -56,6 +56,11 @@ const cleanDaily = (v) => {
   return out;
 };
 const settings = cleanSettings(LS.get(K.settings, {}));
+// 2026-12-26: dark is the default look; reset earlier saved theme once
+if (!LS.get("trex_theme_dark_default_v1", false)) {
+  settings.theme = "dark";
+  LS.set(K.settings, settings); LS.set("trex_theme_dark_default_v1", true);
+}
 let bookmarks = cleanBookmarks(LS.get(K.bookmarks, []));
 let readSet = cleanRead(LS.get(K.read, []));
 let progress = isObj(LS.get(K.progress, null)) ? LS.get(K.progress, null) : null;
