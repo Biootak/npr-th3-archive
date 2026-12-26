@@ -579,7 +579,9 @@ function helpPanel() {
     <p>حاشیه‌نویسی: <kbd>V</kbd> برگزیدن · <kbd>P</kbd> قلم · <kbd>H</kbd> هایلایتر ·
       <kbd>L</kbd> خط · <kbd>A</kbd> پیکان · <kbd>R</kbd> چارچوب · <kbd>O</kbd> بیضی ·
       <kbd>G</kbd> مسیر · <kbd>T</kbd> متن · <kbd>N</kbd> یادداشت · <kbd>S</kbd> مُهر ·
-      <kbd>E</kbd> پاک‌کن · <kbd>Space</kbd> جابه‌جایی عکس</p>
+      <kbd>J</kbd> سطح افقی · <kbd>Z</kbd> ناحیه · <kbd>E</kbd> پاک‌کن · <kbd>Space</kbd> جابه‌جایی عکس</p>
+    <p><kbd>۱</kbd> تا <kbd>۹</kbd> رنگ سریع · <kbd>Shift</kbd> زاویهٔ دقیق یا مربع/دایره · <kbd>Alt</kbd> کشیدن از مرکز ·
+      مکث در پایان خط قلم = صاف شدن خودکار</p>
     <p><kbd>Delete</kbd> حذف برگزیده · <kbd>Shift+Delete</kbd> پاک کردن همه · <kbd>Ctrl+Z</kbd> واگرد · <kbd>Ctrl+D</kbd> رونوشت ·
       <kbd>[</kbd> <kbd>]</kbd> ضخامت · کلیدهای جهت‌دار جابه‌جایی ریز برگزیده ·
       <kbd>Shift</kbd> هنگام کشیدن: خط راست/مربع کامل · دابل‌کلیک روی متن: ویرایش</p>
@@ -658,12 +660,19 @@ const INKS = ["#1d1b16","#a8532b","#c26a1f","#8a5a16","#8f3524","#a03e63","#3f6b
 const STAMPS = ["SL","TP","EN","IF","FF","FL","HF","OTE","NDB","BOS","CHoCH","Demand","Supply","Liquidity","MB","FTR"];
 const TOOLS = [["select","برگزیدن","V"],["hand","جابه‌جایی عکس","Space"],["pen","قلم","P"],
   ["highlight","هایلایتر","H"],["line","خط","L"],["arrow","پیکان","A"],
+  ["level","سطح افقی","J"],["zone","ناحیه (زون)","Z"],
   ["rect","چارچوب","R"],["ellipse","بیضی","O"],["path","مسیر چندنقطه‌ای","G"],
   ["text","متن","T"],["note","یادداشت","N"],["pin","شماره","I"],
   ["stamp","مُهر","S"],["erase","پاک‌کن","E"]];
 const TOOL_KEY = { v:"select", p:"pen", h:"highlight", l:"line", a:"arrow",
-  r:"rect", o:"ellipse", g:"path", t:"text", n:"note", i:"pin", s:"stamp", e:"erase" };
+  j:"level", z:"zone", r:"rect", o:"ellipse", g:"path", t:"text", n:"note", i:"pin", s:"stamp", e:"erase" };
 const ERASE_PX = { 1: 9, 2: 18, 3: 34 };
+const QUICK_INKS = ["#e3b93e", "#ffffff", "#e0473a", "#3fae5a", "#3d8fe0", "#c26a1f", "#a03e63", "#4c4a8a", "#1d1b16"];
+const ANNO_PREF_KEYS = ["tool", "color", "width", "dash", "fill", "eraseMode", "eraseSize", "stamp"];
+function saveAnnoPrefs() {
+  try { localStorage.setItem("trex-anno-prefs",
+    JSON.stringify(Object.fromEntries(ANNO_PREF_KEYS.map((k) => [k, anno[k]])))); } catch {}
+}
 let anno = { tool: "pen", color: "#e3b93e", width: 3, dash: "solid", fill: false,
   objects: [], pass: 0,
   passes: [{ label: "گذر ۱", objects: [] }], selected: null, selectedIds: [],
@@ -671,6 +680,12 @@ let anno = { tool: "pen", color: "#e3b93e", width: 3, dash: "solid", fill: false
   pending: null, loadSeq: 0, aspect: 4 / 3, pxY: 1 / 600, cursor: null,
   hover: null, space: false, pathDraft: null,
   eraseMode: "object", eraseSize: 2, eraseMarks: null, eraseTrail: null };
+try {
+  const p = JSON.parse(localStorage.getItem("trex-anno-prefs") || "null");
+  if (p) for (const k of ANNO_PREF_KEYS) if (p[k] !== undefined && p[k] !== null) anno[k] = p[k];
+  if (!TOOLS.some((t) => t[0] === anno.tool) || anno.tool === "hand") anno.tool = "pen";
+} catch {}
+window.__annoObjects = () => anno.objects;
 const selIds = () => anno.selectedIds.length ? anno.selectedIds
   : (anno.selected ? [anno.selected] : []);
 const setSel = (ids) => { anno.selectedIds = [...new Set(ids.filter(Boolean))];
@@ -695,6 +710,8 @@ const ICON_PATHS = {
   pen: '<path d="M17 3a2.8 2.8 0 1 1 4 4L8 20l-5 1 1-5L17 3Z"/>',
   highlight: '<path d="m14 4 6 6L10 20H4v-6L14 4Z"/><path d="M4 21h16"/>',
   line: '<path d="M5 19 19 5"/>',
+  level: '<path d="M3 12h18"/><circle cx="7" cy="12" r="2" fill="currentColor"/><path d="M3 6h4M3 18h4" opacity=".45"/>',
+  zone: '<rect x="3" y="8" width="18" height="8" rx="1.5" fill="currentColor" opacity=".25"/><path d="M3 8h18M3 16h18"/>',
   arrow: '<path d="M5 19 19 5M10 5h9v9"/>',
   rect: '<rect x="4" y="6" width="16" height="12" rx="1"/>',
   ellipse: '<ellipse cx="12" cy="12" rx="9" ry="6"/>',
@@ -1171,6 +1188,7 @@ function annoBar() {
   bar.hidden = !anno.on;
   if (!anno.on) { anno.panel = null; closeTextEditor(); $("#anno-hud")?.remove(); return; }
   const panel = anno.panel;
+  saveAnnoPrefs();
   const toolBtn = ([v, l, k]) => iconBtn(
     `data-tool="${v}" class="icon-btn ${anno.tool === v ? "active" : ""}" aria-pressed="${anno.tool === v}"`,
     v, v === "stamp" ? `مُهر ${anno.stamp} · S` : `${l} · ${k}`);
@@ -1220,7 +1238,7 @@ function annoBar() {
   bar.innerHTML =
     `<div class="anno-scroll">` +
     group(["select", "hand"]) + `<span class="anno-sep"></span>` +
-    group(["pen", "highlight", "line", "arrow", "rect", "ellipse", "path"]) +
+    group(["pen", "highlight", "line", "arrow", "level", "zone", "rect", "ellipse", "path"]) +
     `<span class="anno-sep"></span>` +
     group(["text", "note", "pin", "stamp", "erase"]) +
     `<span class="anno-sep"></span>` +
@@ -1534,6 +1552,36 @@ function injectViewer() {
     anno.eraseMarks = null; anno.eraseTrail = null;
     annoDrag = null; anno.marquee = null; hud(null); annoPaint(); annoBar();
   };
+  /* Hold-to-straighten (QuickShape): pause ~0.55s at the end of a
+     freehand stroke and it snaps into a clean straight line. */
+  let straightenTimer = null;
+  const armStraighten = () => {
+    clearTimeout(straightenTimer);
+    straightenTimer = setTimeout(() => {
+      const d = annoDrag; if (!d || !d.drawing || !d.o.pts || d.straight) return;
+      const p = d.o.pts; if (p.length < 6) return;
+      const a = p[0], b = anno.cursor || p[p.length - 1];
+      if (dist(...a, ...b) < .03) return;
+      d.o.pts = [a, b]; d.straight = true;
+      hud("صاف شد ✓", null); annoPaint();
+      setTimeout(() => hud(null), 700);
+    }, 550);
+  };
+  /* Ramer–Douglas–Peucker: fewer points, same shape, smaller saves */
+  const simplify = (pts, eps) => {
+    if (pts.length < 3) return pts;
+    const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+    const stack = [[0, pts.length - 1]];
+    while (stack.length) {
+      const [i, j] = stack.pop(); let md = 0, mi = -1;
+      for (let k = i + 1; k < j; k++) {
+        const d = segDist(...pts[k], ...pts[i], ...pts[j]);
+        if (d > md) { md = d; mi = k; }
+      }
+      if (md > eps && mi > 0) { keep[mi] = 1; stack.push([i, mi], [mi, j]); }
+    }
+    return pts.filter((_, i) => keep[i]);
+  };
   /* Modern eraser.
      • "object" mode (default): every shape the swipe touches is marked
        (faded preview) and removed together on release — one undo step.
@@ -1697,10 +1745,17 @@ function injectViewer() {
     annoSnapshot();
     const o = { id: newId(), type: t, color: anno.color, width: anno.width,
       dash: anno.dash, fill: anno.fill };
-    if (["pen", "highlight"].includes(t)) o.pts = [[x, y]];
+    if (t === "level") { // TradingView-style horizontal level across the chart
+      o.type = "line"; o.level = true; delete o.fill;
+      o.x = 0; o.x2 = 1; o.y = y; o.y2 = y; o.w = 1; o.h = 0;
+    } else if (t === "zone") { // full-width supply/demand band
+      o.type = "rect"; o.zone = true; o.fill = true;
+      o.x = 0; o.x2 = 1; o.y = y; o.y2 = y; o.w = 1; o.h = 0;
+    } else if (["pen", "highlight"].includes(t)) o.pts = [[x, y]];
     else { o.x = x; o.y = y; o.x2 = x; o.y2 = y; o.w = 0; o.h = 0; }
     anno.objects.push(o); setSel([o.id]);
-    annoDrag = { o, drawing: true, sx: x, sy: y };
+    annoDrag = { o, drawing: true, sx: x, sy: y, ink: [x, y], still: [x, y] };
+    if (o.pts) armStraighten();
     annoPaint();
   });
   cv.addEventListener("pointermove", (e) => {
@@ -1844,9 +1899,26 @@ function injectViewer() {
       annoPaint(); return;
     }
     if (annoDrag.drawing) {
+      if (o.level) {
+        o.y = o.y2 = y; hud("سطح افقی", e); annoPaint(); return;
+      }
+      if (o.zone) {
+        o.y = Math.min(annoDrag.sy, y); o.y2 = Math.max(annoDrag.sy, y); o.h = o.y2 - o.y;
+        hud(`ناحیه · ${faNum(Math.round(o.h * 100))}٪ ارتفاع`, e); annoPaint(); return;
+      }
       if (o.pts) {
-        const last = o.pts[o.pts.length - 1];
-        if (!last || dist(x, y, ...last) > .0016) o.pts.push([x, y]);
+        if (annoDrag.straight) return;
+        /* streamline: ink trails the pointer a little, which irons out
+           hand jitter without lag you can feel */
+        const k = o.type === "highlight" ? .55 : .6;
+        const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+        for (const ce of (evs.length ? evs.map(pos) : [[x, y]])) {
+          annoDrag.ink = [annoDrag.ink[0] + (ce[0] - annoDrag.ink[0]) * k,
+            annoDrag.ink[1] + (ce[1] - annoDrag.ink[1]) * k];
+          const last = o.pts[o.pts.length - 1];
+          if (!last || dist(...annoDrag.ink, ...last) > .0012) o.pts.push(annoDrag.ink);
+        }
+        if (dist(x, y, ...annoDrag.still) > .004) { annoDrag.still = [x, y]; armStraighten(); }
       } else {
         let ex = x, ey = y;
         const dx = ex - annoDrag.sx, dy = ey - annoDrag.sy;
@@ -1870,6 +1942,9 @@ function injectViewer() {
           ex = annoDrag.sx + Math.sign(dx || 1) * side / anno.aspect;
           ey = annoDrag.sy + Math.sign(dy || 1) * side;
         }
+        if (e.altKey && (o.type === "rect" || o.type === "ellipse")) { // draw from centre
+          o.x = 2 * annoDrag.sx - ex; o.y = 2 * annoDrag.sy - ey;
+        } else if (o.type === "rect" || o.type === "ellipse") { o.x = annoDrag.sx; o.y = annoDrag.sy; }
         if (o.type === "rect" || o.type === "ellipse")
           hud(`${faNum(Math.round(Math.abs(ex - annoDrag.sx) * 100))}٪ × ${faNum(Math.round(Math.abs(ey - annoDrag.sy) * 100))}٪`, e);
         o.x2 = ex; o.y2 = ey; o.w = ex - o.x; o.h = ey - o.y;
@@ -1883,7 +1958,11 @@ function injectViewer() {
     hud(null);
     if (annoDrag.drawing) {
       const o = annoDrag.o;
-      const tiny = o.pts ? o.pts.length < 2
+      clearTimeout(straightenTimer);
+      if (o.pts && o.pts.length > 3 && !annoDrag.straight) {
+        o.pts.push(pos(e)); o.pts = simplify(o.pts, .7 * anno.pxY);
+      }
+      const tiny = o.level ? false : o.zone ? Math.abs(o.h || 0) < .006 : o.pts ? o.pts.length < 2
         : Math.abs(o.w || 0) < .004 && Math.abs(o.h || 0) < .004;
       if (tiny && o.type !== "pen" && o.type !== "highlight") {
         anno.objects = anno.objects.filter((z) => z.id !== o.id);
@@ -1976,6 +2055,14 @@ function injectViewer() {
       selObjects().forEach((o) => annoTransform(o, (px, py) => [px + dx, py + dy]));
       annoPaint(); annoSave();
       return;
+    }
+    if (/^[1-9]$/.test(ev.key)) { // quick colours
+      ev.preventDefault();
+      anno.color = QUICK_INKS[+ev.key - 1];
+      const objs = selObjects();
+      if (objs.length) { annoSnapshot(); objs.forEach((o) => { o.color = anno.color; }); annoPaint(); annoSave(); }
+      else annoBar();
+      saveAnnoPrefs(); return;
     }
     if (TOOL_KEY[k]) { ev.preventDefault(); setAnnoTool(TOOL_KEY[k]); }
   }, true);
